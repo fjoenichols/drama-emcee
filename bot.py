@@ -17,6 +17,7 @@ TOKEN = discord_conf.TOKEN
 COGS = [
     "cogs.general",
     "cogs.professions",
+    "cogs.keyword_notifier",
 ]
 
 
