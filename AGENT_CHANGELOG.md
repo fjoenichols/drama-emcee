@@ -4,6 +4,13 @@ A running log of changes made by AI agents in this repository.
 
 ---
 
+- [2026-08-15] Keyword notifier: per-group destination channels and /ping_role test command
+  - Updated `tasks/keyword_notifier.py`: added `route_notifications()` mapping groups onto destination channel ids (a channel listed for both groups receives one combined message; a group with no destinations falls back to the triggering channel); added `jump_url` parameter to `build_notification()`
+  - Updated `cogs/keyword_notifier.py`: listener now fans out via `route_notifications()` — replies in place for source-channel posts, uses `channel.send()` plus a jump link for cross-channel posts; added `/ping_role <role> <message> [channel]` (gated to Manage Server) which posts through `channel.send()` on purpose so it reproduces the listener's permission path rather than the interaction path, then reports the result ephemerally; error logs now include the Discord error code, channel, and groups
+  - Updated `configs/discord_conf_example.py`: added `MYTHICPLUS_CHANNEL_IDS` and `RAIDER_CHANNEL_IDS`; `NOTIFIER_CHANNEL_IDS` still controls which channels are listened to
+  - Updated `tests/test_keyword_notifier.py`: added `TestRouteNotifications` (8 tests) and 2 jump-link tests — 25 total, all pass
+  - Diagnosis note: slash commands can post where the listener cannot because interaction responses use the interaction token and bypass the bot's channel permissions; a channel-level overwrite denying the bot causes the listener-only failure
+
 - [2026-08-15] Add keyword notifier (activity tag → role ping)
   - Created `tasks/keyword_notifier.py`: Discord-free detection of `@mythic` / `@mythicplus` / `@raid` / `@raider` tags (case-insensitive, word-boundary matched) mapping to the `mythicplus` and `raider` groups; `build_notification()` renders `Notification for <roles> — from <author>` plus a truncated blockquote of the original message; CLI entry via `python -m tasks.keyword_notifier "<message>"`
   - Created `cogs/keyword_notifier.py`: `on_message` listener that scans allowlisted channels only, ignores bots and DMs, and replies with a combined ping for every group tagged; `AllowedMentions` restricts pings to the configured roles (never `@everyone`, never users quoted in the original)

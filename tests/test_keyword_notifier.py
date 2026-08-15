@@ -107,3 +107,77 @@ class TestBuildNotification:
         result = notifier.build_notification([MYTHIC], original_message="   ")
 
         assert result == "Notification for @mythicplus"
+
+    def test_appends_jump_url_last(self) -> None:
+        """A jump link is added on its own line beneath the quote."""
+        result = notifier.build_notification(
+            [MYTHIC], original_message="keys?", jump_url="https://discord.com/x/y/z"
+        )
+
+        assert result.splitlines()[-1] == "https://discord.com/x/y/z"
+
+    def test_omits_jump_url_when_absent(self) -> None:
+        """No jump link means no trailing line."""
+        result = notifier.build_notification([MYTHIC], original_message="keys?")
+
+        assert "https://" not in result
+
+
+# ---------------------------------------------------------------------------
+# route_notifications
+# ---------------------------------------------------------------------------
+
+class TestRouteNotifications:
+    """Unit tests for mapping groups onto destination channels."""
+
+    def test_routes_each_group_to_its_own_channels(self) -> None:
+        """Groups broadcast only to the channels configured for them."""
+        routed = notifier.route_notifications(
+            [MYTHIC, RAIDER], destinations={MYTHIC: [10], RAIDER: [20]}
+        )
+
+        assert routed == {10: [MYTHIC], 20: [RAIDER]}
+
+    def test_combines_groups_sharing_a_channel(self) -> None:
+        """A channel listed for both groups gets one message naming both."""
+        routed = notifier.route_notifications(
+            [MYTHIC, RAIDER], destinations={MYTHIC: [10, 30], RAIDER: [30]}
+        )
+
+        assert routed == {10: [MYTHIC], 30: [MYTHIC, RAIDER]}
+
+    def test_fans_out_to_multiple_channels(self) -> None:
+        """One group can broadcast to several channels."""
+        routed = notifier.route_notifications([RAIDER], destinations={RAIDER: [1, 2, 3]})
+
+        assert routed == {1: [RAIDER], 2: [RAIDER], 3: [RAIDER]}
+
+    def test_falls_back_to_source_channel_per_group(self) -> None:
+        """A group with no destinations is answered where the tag was posted."""
+        routed = notifier.route_notifications(
+            [MYTHIC, RAIDER], destinations={MYTHIC: [10]}, fallback_channel_id=99
+        )
+
+        assert routed == {10: [MYTHIC], 99: [RAIDER]}
+
+    def test_falls_back_entirely_without_destinations(self) -> None:
+        """With nothing configured, both groups reply in the source channel."""
+        routed = notifier.route_notifications([MYTHIC, RAIDER], fallback_channel_id=99)
+
+        assert routed == {99: [MYTHIC, RAIDER]}
+
+    def test_drops_groups_with_no_destination_and_no_fallback(self) -> None:
+        """Without a fallback, an unconfigured group is simply not posted."""
+        routed = notifier.route_notifications([MYTHIC, RAIDER], destinations={MYTHIC: [10]})
+
+        assert routed == {10: [MYTHIC]}
+
+    def test_deduplicates_a_repeated_channel_id(self) -> None:
+        """A channel listed twice for the same group still gets one entry."""
+        routed = notifier.route_notifications([MYTHIC], destinations={MYTHIC: [10, 10]})
+
+        assert routed == {10: [MYTHIC]}
+
+    def test_returns_empty_without_groups(self) -> None:
+        """No groups means nothing to route."""
+        assert notifier.route_notifications([], fallback_channel_id=99) == {}

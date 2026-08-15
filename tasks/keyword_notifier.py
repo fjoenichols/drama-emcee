@@ -66,11 +66,13 @@ def build_notification(
     mentions: dict[str, str] | None = None,
     author: str | None = None,
     original_message: str | None = None,
+    jump_url: str | None = None,
 ) -> str | None:
     """Build the notification text for the given groups, or None if there are none.
 
     mentions maps a group name to the text used to address it — a Discord role
     mention such as "<@&123>" in production, or a plain "@mythicplus" fallback.
+    jump_url links back to the triggering message when posting to another channel.
     """
     if not groups:
         return None
@@ -82,9 +84,40 @@ def build_notification(
     if author:
         line += f" — from {author}"
 
+    parts = [line]
     if original_message and original_message.strip():
-        return f"{line}\n{_quote(original_message)}"
-    return line
+        parts.append(_quote(original_message))
+    if jump_url:
+        parts.append(jump_url)
+    return "\n".join(parts)
+
+
+def route_notifications(
+    groups: list[str],
+    destinations: dict[str, list[int]] | None = None,
+    fallback_channel_id: int | None = None,
+) -> dict[int, list[str]]:
+    """Map each destination channel id to the groups that should be pinged there.
+
+    destinations maps a group to the channel ids it broadcasts to. A group with no
+    configured destination falls back to fallback_channel_id (the channel the tag
+    was posted in), preserving the reply-in-place behaviour. A channel listed for
+    several groups appears once, carrying every group routed to it, so it receives
+    a single combined notification rather than one message per group.
+    """
+    destinations = destinations or {}
+    routed: dict[int, list[str]] = {}
+
+    for group in groups:
+        channel_ids = destinations.get(group) or []
+        if not channel_ids and fallback_channel_id is not None:
+            channel_ids = [fallback_channel_id]
+        for channel_id in channel_ids:
+            targets = routed.setdefault(channel_id, [])
+            if group not in targets:
+                targets.append(group)
+
+    return routed
 
 
 def run(content: str) -> str | None:

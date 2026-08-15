@@ -15,3 +15,8 @@ NOTIFIER_CHANNEL_IDS: list[int] = []
 # Roles pinged by the notifier. Leave as 0 to post plain text instead of a ping.
 MYTHICPLUS_ROLE_ID = 0
 RAIDER_ROLE_ID = 0
+
+# Where each group's notification is posted. Leave a list empty to answer in the
+# channel the tag was posted in (the original reply-in-place behaviour).
+MYTHICPLUS_CHANNEL_IDS: list[int] = []
+RAIDER_CHANNEL_IDS: list[int] = []

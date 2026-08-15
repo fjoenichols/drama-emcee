@@ -34,7 +34,7 @@ Standalone scripts that can be run from the CLI (`python -m tasks.<name>`) or ca
 - **`refresh_static_data.py`** — populates `wow_classes` and `wow_races` lookup tables from the Blizzard game data API; run once at setup and after major game patches
 
 Not every module here is scheduled — `tasks/` also holds Discord-free logic that a Cog drives in real time:
-- **`keyword_notifier.py`** — detects `@mythic` / `@mythicplus` / `@raid` / `@raider` tags in a message string and builds the notification text; `cogs/keyword_notifier.py` is the thin `on_message` wrapper that posts it
+- **`keyword_notifier.py`** — detects `@mythic` / `@mythicplus` / `@raid` / `@raider` tags in a message string, builds the notification text, and routes each group to its destination channel ids; `cogs/keyword_notifier.py` is the thin `on_message` wrapper that posts the result
 
 ### `configs/` — Secrets & Connection Config
 Contains live config files (`blizz_conf.py`, `discord_conf.py`, `redis_conf.py`) that are **gitignored**. Example files (`*_example.py`) are committed and serve as the template for new contributors.
