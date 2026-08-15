@@ -13,11 +13,12 @@ Integrates with the [Battle.net API](https://develop.battle.net/) to query guild
 | `/ping` | Show bot latency |
 | `/roll d` | Roll a die with *d* sides |
 | `/who_knows_recipe <recipe>` | List guild members who know a specific crafting recipe |
+| `/ping_role <role> <message> [channel]` | Post a test role notification to a channel (Manage Server only) |
 
 ### Keyword Notifier
 
 In allowlisted channels, posting `@mythic`, `@mythicplus`, `@raid`, or `@raider` makes the bot
-reply with a ping for the matching role:
+post a ping for the matching role:
 
 ```
 Notification for @mythicplus @raider — from Sean
@@ -25,10 +26,28 @@ Notification for @mythicplus @raider — from Sean
 ```
 
 Matching is case-insensitive and word-bounded (`@raiders` and `email@raid.com` do not trigger).
-A message tagging both groups produces one combined notification. Configure it with
-`NOTIFIER_CHANNEL_IDS`, `MYTHICPLUS_ROLE_ID`, and `RAIDER_ROLE_ID` in `configs/discord_conf.py` —
-with no channels listed the listener stays inert, and with a role ID left at `0` the bot posts
-plain `@mythicplus` text instead of a real ping.
+
+**Configuration** (`configs/discord_conf.py`):
+
+| Setting | Purpose |
+|---|---|
+| `NOTIFIER_CHANNEL_IDS` | Channels the bot listens in. Empty = feature disabled. |
+| `MYTHICPLUS_ROLE_ID` / `RAIDER_ROLE_ID` | Roles to ping. `0` = post plain `@mythicplus` text instead. |
+| `MYTHICPLUS_CHANNEL_IDS` / `RAIDER_CHANNEL_IDS` | Where each group's notification is posted. Empty = reply in the channel the tag came from. |
+
+Listening and posting are independent, so a tag in `#general` can ping `@raider` over in
+`#raid-planning`. Cross-channel notifications include a jump link back to the original message.
+A message tagging both groups sends one combined notification per destination channel — a channel
+listed for both groups gets a single message naming both, never two.
+
+### Troubleshooting: notifications fail with 403
+
+If slash commands work in a channel but the listener gets a `403` there, the difference is that
+slash command replies use the interaction token and ignore the bot's channel permissions, while
+the listener posts as the bot. Grant the bot **View Channel**, **Send Messages**,
+**Read Message History**, and **Mention @everyone, @here and All Roles** in that channel's
+permission overwrites. Use `/ping_role` to verify — it posts through the same path as the
+listener and reports the exact Discord error code back to you privately.
 
 ---
 
@@ -80,8 +99,9 @@ Edit each file with your:
 - **Battle.net** client ID and secret (from [develop.battle.net](https://develop.battle.net/))
 - **Discord** bot token and webhook URL
 - **Discord** keyword notifier settings — `NOTIFIER_CHANNEL_IDS` (channels to watch),
-  `MYTHICPLUS_ROLE_ID`, and `RAIDER_ROLE_ID` (roles to ping); leave the list empty and the
-  IDs at `0` to disable the feature
+  `MYTHICPLUS_ROLE_ID` / `RAIDER_ROLE_ID` (roles to ping), and `MYTHICPLUS_CHANNEL_IDS` /
+  `RAIDER_CHANNEL_IDS` (where each group posts); leave the lists empty and the IDs at `0`
+  to disable the feature — see [Keyword Notifier](#keyword-notifier) for details
 - **Redis** hostname, port, username, and password
 
 ### 3. Run an initial profession sync
