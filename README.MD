@@ -14,6 +14,22 @@ Integrates with the [Battle.net API](https://develop.battle.net/) to query guild
 | `/roll d` | Roll a die with *d* sides |
 | `/who_knows_recipe <recipe>` | List guild members who know a specific crafting recipe |
 
+### Keyword Notifier
+
+In allowlisted channels, posting `@mythic`, `@mythicplus`, `@raid`, or `@raider` makes the bot
+reply with a ping for the matching role:
+
+```
+Notification for @mythicplus @raider — from Sean
+> keys at 8 tonight @mythic and @raid pull at 9
+```
+
+Matching is case-insensitive and word-bounded (`@raiders` and `email@raid.com` do not trigger).
+A message tagging both groups produces one combined notification. Configure it with
+`NOTIFIER_CHANNEL_IDS`, `MYTHICPLUS_ROLE_ID`, and `RAIDER_ROLE_ID` in `configs/discord_conf.py` —
+with no channels listed the listener stays inert, and with a role ID left at `0` the bot posts
+plain `@mythicplus` text instead of a real ping.
+
 ---
 
 ## Project Structure
@@ -63,6 +79,9 @@ cp configs/redis_conf_example.py    configs/redis_conf.py
 Edit each file with your:
 - **Battle.net** client ID and secret (from [develop.battle.net](https://develop.battle.net/))
 - **Discord** bot token and webhook URL
+- **Discord** keyword notifier settings — `NOTIFIER_CHANNEL_IDS` (channels to watch),
+  `MYTHICPLUS_ROLE_ID`, and `RAIDER_ROLE_ID` (roles to ping); leave the list empty and the
+  IDs at `0` to disable the feature
 - **Redis** hostname, port, username, and password
 
 ### 3. Run an initial profession sync

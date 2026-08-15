@@ -4,6 +4,14 @@ A running log of changes made by AI agents in this repository.
 
 ---
 
+- [2026-08-15] Add keyword notifier (activity tag → role ping)
+  - Created `tasks/keyword_notifier.py`: Discord-free detection of `@mythic` / `@mythicplus` / `@raid` / `@raider` tags (case-insensitive, word-boundary matched) mapping to the `mythicplus` and `raider` groups; `build_notification()` renders `Notification for <roles> — from <author>` plus a truncated blockquote of the original message; CLI entry via `python -m tasks.keyword_notifier "<message>"`
+  - Created `cogs/keyword_notifier.py`: `on_message` listener that scans allowlisted channels only, ignores bots and DMs, and replies with a combined ping for every group tagged; `AllowedMentions` restricts pings to the configured roles (never `@everyone`, never users quoted in the original)
+  - Updated `bot.py`: registered `cogs.keyword_notifier` in the `COGS` list
+  - Updated `configs/discord_conf_example.py`: added `NOTIFIER_CHANNEL_IDS`, `MYTHICPLUS_ROLE_ID`, `RAIDER_ROLE_ID` (all read with `getattr` defaults so existing live configs keep working)
+  - Added `tests/test_keyword_notifier.py` with 15 tests covering detection, casing, word boundaries, dedup, canonical ordering, role mentions, author/quote formatting, and truncation — all pass
+  - Updated `README.MD`, `AGENTS.md`, and `CLAUDE.md` with the new feature and config values
+
 - [2026-03-12] Leaderboard uses dedicated Discord webhook
   - Added `LEADERBOARD_WEBHOOK_URL` to `configs/discord_conf_example.py`
   - Updated `tasks/mythic_plus_leaderboard.py` to post to `discord_conf.LEADERBOARD_WEBHOOK_URL` instead of the shared alert webhook
